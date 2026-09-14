@@ -92,7 +92,6 @@ cie <- function(vismodeldata,
     y <- Y / (X + Y + Z)
     z <- Z / (X + Y + Z)
   } else if (space %in% c("LAB", "LCh")) {
-
     # Calculate tristimulus values for neutral point. First need to
     # re-grab original sensitivity and illuminant data.
     if (inherits(vismodeldata, "vismodel")) {
@@ -121,15 +120,15 @@ cie <- function(vismodeldata,
 
       # Grab the relevant data
       S <- switch(visual2,
-        "user-defined" = isolate_wl(visual, keep = "spec"),
-        "cie2" = sens[, grep(visual2, names(sens))],
-        "cie10" = sens[, grep(visual2, names(sens))]
+        `user-defined` = isolate_wl(visual, keep = "spec"),
+        cie2 = sens[, grep(visual2, names(sens))],
+        cie10 = sens[, grep(visual2, names(sens))]
       )
       illum <- switch(illum2,
-        "user-defined" = isolate_wl(illum, keep = "spec"),
-        "D65" = bgil[, grep(illum2, names(bgil))],
-        "bluesky" = bgil[, grep(illum2, names(bgil))],
-        "forestshade" = bgil[, grep(illum2, names(bgil))]
+        `user-defined` = isolate_wl(illum, keep = "spec"),
+        D65 = bgil[, grep(illum2, names(bgil))],
+        bluesky = bgil[, grep(illum2, names(bgil))],
+        forestshade = bgil[, grep(illum2, names(bgil))]
       )
     }
 
@@ -164,31 +163,28 @@ cie <- function(vismodeldata,
     h[h < 0] <- h[h < 0] + 360
   }
 
-  if (space == "XYZ") {
-    res <- data.frame(X, Y, Z, x, y, z, row.names = rownames(vismodeldata))
-  } else if (space == "LAB") {
-    res <- data.frame(X, Y, Z, L, a, b, row.names = rownames(vismodeldata))
-  } else if (space == "LCh") {
-    res <- data.frame(X, Y, Z, L, a, b, C, h, row.names = rownames(vismodeldata))
-  }
+  res <- switch(
+    space,
+    XYZ = data.frame(X, Y, Z, x, y, z, row.names = rownames(vismodeldata)),
+    LAB = data.frame(X, Y, Z, L, a, b, row.names = rownames(vismodeldata)),
+    LCh = data.frame(X, Y, Z, L, a, b, C, h, row.names = rownames(vismodeldata))
+  )
 
   class(res) <- c("colspace", "data.frame")
 
   # Descriptive attributes (largely preserved from vismodel)
   attr(res, "clrsp") <- paste0("CIE", space)
   attr(res, "conenumb") <- 3
-  attr(res, "qcatch") <- attr(vismodeldata, "qcatch")
-  attr(res, "visualsystem.chromatic") <- attr(vismodeldata, "visualsystem.chromatic")
-  attr(res, "visualsystem.achromatic") <- attr(vismodeldata, "visualsystem.achromatic")
-  attr(res, "illuminant") <- attr(vismodeldata, "illuminant")
-  attr(res, "background") <- attr(vismodeldata, "background")
-  attr(res, "relative") <- attr(vismodeldata, "relative")
-  attr(res, "vonkries") <- attr(vismodeldata, "vonkries")
-
-  # Data attributes
-  attr(res, "data.visualsystem.chromatic") <- attr(vismodeldata, "data.visualsystem.chromatic")
-  attr(res, "data.visualsystem.achromatic") <- attr(vismodeldata, "data.visualsystem.achromatic")
-  attr(res, "data.background") <- attr(vismodeldata, "data.background")
+  res <- copy_attributes(
+    res,
+    vismodeldata,
+    which = c(
+      "qcatch", "visualsystem.chromatic", "visualsystem.achromatic",
+      "illuminant", "background", "relative", "vonkries",
+      "data.visualsystem.chromatic", "data.visualsystem.achromatic",
+      "data.background"
+    )
+  )
 
   res
 }

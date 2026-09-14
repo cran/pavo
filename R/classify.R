@@ -60,7 +60,6 @@
 
 classify <- function(imgdat, method = c("kMeans", "kMedoids"), kcols = NULL, refID = NULL, interactive = FALSE,
                      plotnew = FALSE, col = "red", ...) {
-
   ## ------------------------------ Checks ------------------------------ ##
 
   ## Single or multiple images?
@@ -73,32 +72,27 @@ classify <- function(imgdat, method = c("kMeans", "kMedoids"), kcols = NULL, ref
   }
 
   ## Convert refID to numeric identifier
-  if (!is.null(refID)) {
-    if (is.character(refID)) {
-      refID <- which(unlist(lapply(imgdat, attr, "imgname")) == refID)
-      if (length(refID) == 0) {
-        stop("No image found with that name, specify another reference image using refID.")
-      }
+  if (is.character(refID)) {
+    refID <- which(unlist(lapply(imgdat, attr, "imgname")) == refID)
+    if (length(refID) == 0) {
+      stop("No image found with that name, specify another reference image using refID.", call. = FALSE)
     }
   }
 
   # Need options
   if (!interactive && is.null(kcols)) {
-    stop("Either kcols must be specified, or interactive classification used (via interactive = TRUE)")
+    stop("Either kcols must be specified, or interactive classification used (via interactive = TRUE)", call. = FALSE)
   }
 
   # Method
-  method2 <- tryCatch(
-    match.arg(method),
-    error = function(e) "kMeans"
-  )
+  method <- match.arg(method)
 
   # Cannot currently use pre-specified centres with k-medoids. Annoying.
-  if (interactive && method2 == "kMedoids") {
-    stop("Cannot currently interactively classify images using k-medoids, set kcols instead.")
+  if (interactive && method == "kMedoids") {
+    stop("Cannot currently interactively classify images using k-medoids, set kcols instead.", call. = FALSE)
   }
-  if (!is.null(refID) && method2 == "kMedoids") {
-    stop("Cannot currently use a reference image when using k-medoids")
+  if (!is.null(refID) && method == "kMedoids") {
+    stop("Cannot currently use a reference image when using k-medoids", call. = FALSE)
   }
 
   ## Class/structure
@@ -119,13 +113,12 @@ classify <- function(imgdat, method = c("kMeans", "kMedoids"), kcols = NULL, ref
 
   ## Check distinct data points > kcols, otherwise it'll give an uninformative error or hang.
   ## Doesn't work for interactive atm though
-  if (!is.null(kcols)) {
-    if (any(unlist(lapply(imgdat, function(x) nrow(unique(apply(x, 3, rbind))))) < max(kcols))) {
-      stop(
-        "The specified number of cluster centers exceeds the number of distinct data points in one or more images, ",
-        "consider a new value for argument 'kcols'"
-      )
-    }
+  if (!is.null(kcols) && any(unlist(lapply(imgdat, function(x) nrow(unique(apply(x, 3, rbind))))) < max(kcols))) {
+    stop(
+      "The specified number of cluster centers exceeds the number of distinct data points in one or more images, ",
+      "consider a new value for argument 'kcols'",
+      call. = FALSE
+    )
   }
 
   ## ------------------------------ Main ------------------------------ ##
@@ -139,7 +132,7 @@ classify <- function(imgdat, method = c("kMeans", "kMedoids"), kcols = NULL, ref
 
   if (!interactive) {
     if (!is.null(refID)) { ## (2) Single k, with reference image ##
-      ref_centers <- attr(classify_main(imgdat[[refID]], kcols[[refID]], method2), "classRGB")
+      ref_centers <- attr(classify_main(imgdat[[refID]], kcols[[refID]], method), "classRGB")
       ref_centers <- rep(list(ref_centers), length(imgdat))
     } else { ## (1) Non-interactive, with a reference image. ##
       ref_centers <- kcols
@@ -147,9 +140,8 @@ classify <- function(imgdat, method = c("kMeans", "kMedoids"), kcols = NULL, ref
 
     # Classify
     message("Image classification in progress...")
-    outdata <- classifier(imgdat, ref_centers, method2)
+    outdata <- classifier(imgdat, ref_centers, method)
   } else if (interactive) {
-
     ## (3) Interactive, no reference image. ##
     if (is.null(kcols)) {
       kcols <- rep(list(512), length(imgdat))
@@ -177,11 +169,12 @@ classify <- function(imgdat, method = c("kMeans", "kMedoids"), kcols = NULL, ref
 
       if (plotnew) dev.off()
 
-      ref_centers <- try(do.call(rbind, lapply(
-        seq_len(nrow(reference)),
-        function(x) as.data.frame(t(imgdat[[i]][reference$x[x], reference$y[x], 1:3]))
-      )),
-      silent = TRUE
+      ref_centers <- try(
+        do.call(rbind, lapply(
+          seq_len(nrow(reference)),
+          function(x) as.data.frame(t(imgdat[[i]][reference$x[x], reference$y[x], 1:3]))
+        )),
+        silent = TRUE
       )
       centers[[i]] <- ref_centers
       tag_loc[[i]] <- reference
@@ -207,15 +200,16 @@ classify <- function(imgdat, method = c("kMeans", "kMedoids"), kcols = NULL, ref
 
     # Classify
     message("Image classification in progress...")
-    outdata <- classifier(imgdat, centers, method2)
+    outdata <- classifier(imgdat, centers, method)
   }
 
   # Names & attributes
   for (i in seq_along(outdata)) {
-    attr(outdata[[i]], "imgname") <- attr(imgdat[[i]], "imgname")
-    attr(outdata[[i]], "outline") <- attr(imgdat[[i]], "outline")
-    attr(outdata[[i]], "px_scale") <- attr(imgdat[[i]], "px_scale")
-    attr(outdata[[i]], "raw_scale") <- attr(imgdat[[i]], "raw_scale")
+    outdata[[i]] <- copy_attributes(
+      outdata[[i]],
+      imgdat[[i]],
+      which = c("imgname", "outline", "px_scale", "raw_scale")
+    )
     attr(outdata[[i]], "state") <- "colclass"
     if (interactive) {
       if (!is.null(refID)) {
@@ -259,7 +253,6 @@ classifier <- function(imgdat_i2, n_cols_i2, method_i2) {
 # Main function for identifying colour classes in an image for adjacency analyses
 #' @importFrom cluster clara
 classify_main <- function(imgdat_i, n_cols_i, method_i) {
-
   ## Dimensions
   imgdim <- dim(imgdat_i)
 
@@ -275,16 +268,16 @@ classify_main <- function(imgdat_i, n_cols_i, method_i) {
 
   # Cluster analysis, then format as image matrix
   kMeans <- switch(method_i,
-    "kMeans" = kmeans(imgRGB[, c("R", "G", "B")], centers = n_cols_i),
-    "kMedoids" = clara(imgRGB[, c("R", "G", "B")], k = n_cols_i, samples = 100, sampsize = samsize, pamLike = TRUE)
+    kMeans = kmeans(imgRGB[, c("R", "G", "B")], centers = n_cols_i),
+    kMedoids = clara(imgRGB[, c("R", "G", "B")], k = n_cols_i, samples = 100, sampsize = samsize, pamLike = TRUE)
   )
   outmat3 <- switch(method_i,
-    "kMeans" = matrix(kMeans$cluster, nrow = imgdim[1]),
-    "kMedoids" = matrix(kMeans$clustering, nrow = imgdim[1])
+    kMeans = matrix(kMeans$cluster, nrow = imgdim[1]),
+    kMedoids = matrix(kMeans$clustering, nrow = imgdim[1])
   )
   centers <- switch(method_i,
-    "kMeans" = as.data.frame(kMeans$centers),
-    "kMedoids" = as.data.frame(kMeans$medoids)
+    kMeans = as.data.frame(kMeans$centers),
+    kMedoids = as.data.frame(kMeans$medoids)
   )
 
   # Rotate to match original orientation
@@ -305,13 +298,11 @@ classify_main <- function(imgdat_i, n_cols_i, method_i) {
 ## k structure parser
 #' @importFrom tools file_path_sans_ext
 parse_kcols <- function(kcols_i, imgdat_i) {
-
   # If kcols is a 2-col data frame/matrix
   if (!is.vector(kcols_i)) {
-
     # TODO more safety
     if (ncol(kcols_i) > 2) {
-      warning("More than two columns included in kcols. Taking the first two columns only.")
+      warning("More than two columns included in kcols. Taking the first two columns only.", call. = FALSE)
       kcols_i <- as.data.frame(kcols_i[, 1:2])
     }
 
@@ -337,11 +328,8 @@ parse_kcols <- function(kcols_i, imgdat_i) {
     # Extract kcols
     kcols_i <- as.numeric(unlist(kcols_i[vapply(kcols_i, is.numeric, logical(1))]))
   }
-  if (length(kcols_i) > 1) {
-    # Must have k's for each image
-    if (length(kcols_i) < length(imgdat_i)) {
-      stop("When supplying more than one value, the length of kcols must equal the number of images.")
-    }
+  if (!length(kcols_i) %in% c(1, length(imgdat_i))) {
+    stop("When supplying more than one value, the length of kcols must equal the number of images.", call. = FALSE)
   }
   # Return a list of identical kcols if only one is supplied
   if (length(kcols_i) == 1 && length(imgdat_i) > 1) {

@@ -1,7 +1,8 @@
 #' @keywords internal
 "_PACKAGE"
 
-#' @importFrom graphics plot
+#' @importFrom graphics plot.default
+#' @importFrom utils modifyList
 # This functions has been moved to base since R 4.0.0
 NULL
 

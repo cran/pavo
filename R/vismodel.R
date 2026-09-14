@@ -15,8 +15,8 @@
 #'    The data frame must contain a `'wl'` column with the range of wavelengths included,
 #'    and the sensitivity for each other cone as a column.
 #' - `'apis'`: Honeybee *Apis mellifera*.
-#' - `'avg.uv'`: average avian UV system (default).
-#' - `'avg.v'`: average avian V system.
+#' - `'avg.uv'`: average avian UV system (default), as defined in Endler and Mielke (2005).
+#' - `'avg.v'`: average avian V system, as defined in Endler and Mielke (2005).
 #' - `'bluetit'`: Blue tit *Cyanistes caeruleus*.
 #' - `'canis'`: Canid *Canis familiaris*.
 #' - `'cie2'`: 2-degree colour matching functions for CIE models of human
@@ -168,7 +168,6 @@ vismodel <- function(rspecdata,
                      qcatch = c("Qi", "fi", "Ei"),
                      bkg = c("ideal", "green"),
                      vonkries = FALSE, scale = 1, relative = TRUE) {
-
   # remove & save colum with wavelengths
   wl <- isolate_wl(rspecdata, keep = "wl")
   y <- isolate_wl(rspecdata, keep = "spec")
@@ -178,7 +177,8 @@ vismodel <- function(rspecdata,
     warning(
       "The spectral data contain ", length(y[y < 0]),
       " negative value(s), which may produce unexpected results. ",
-      "Consider using procspec() to correct them."
+      "Consider using procspec() to correct them.",
+      call. = FALSE
     )
   }
 
@@ -202,7 +202,8 @@ vismodel <- function(rspecdata,
   if (is.null(bkg) && vonkries) {
     stop(
       "Chosen background is NULL. ",
-      "This argument is required with `vonkries = TRUE`."
+      "This argument is required with `vonkries = TRUE`.",
+      call. = FALSE
     )
   }
   tr2 <- tryCatch(
@@ -213,35 +214,32 @@ vismodel <- function(rspecdata,
     stop(
       "Chosen transmission is NULL. ",
       "If you want to model a completely transparent medium or if this is ",
-      "already included in your `visual` argument, use `trans = 'ideal'`."
+      "already included in your `visual` argument, use `trans = 'ideal'`.",
+      call. = FALSE
     )
   }
 
   qcatch <- match.arg(qcatch)
 
   # Model-specific defaults
-  if (startsWith(visual2, "cie")) {
-    if (!vonkries || relative || !identical(achromatic2, "none") || !identical(qcatch, "Qi")) {
-      vonkries <- TRUE
-      relative <- FALSE
-      achromatic2 <- "none"
-      qcatch <- "Qi"
-      warning("cie system chosen, overriding incompatible parameters.", call. = FALSE)
-    }
+  if (startsWith(visual2, "cie") && (!vonkries || relative || !identical(achromatic2, "none") || !identical(qcatch, "Qi"))) {
+    vonkries <- TRUE
+    relative <- FALSE
+    achromatic2 <- "none"
+    qcatch <- "Qi"
+    warning("cie system chosen, overriding incompatible parameters.", call. = FALSE)
   }
 
-  if (visual2 == "segment") {
-    if (vonkries || !relative || !identical(achromatic2, "all") || !identical(qcatch, "Qi") ||
-      !identical(bg2, "ideal") || !identical(tr2, "ideal") || !identical(illum2, "ideal")) {
-      vonkries <- FALSE
-      relative <- TRUE
-      achromatic2 <- "all"
-      qcatch <- "Qi"
-      bg2 <- "ideal"
-      tr2 <- "ideal"
-      illum2 <- "ideal"
-      warning("segment analysis chosen, overriding incompatible parameters.", call. = FALSE)
-    }
+  if (visual2 == "segment" && (vonkries || !relative || !identical(achromatic2, "all") || !identical(qcatch, "Qi") ||
+      !identical(bg2, "ideal") || !identical(tr2, "ideal") || !identical(illum2, "ideal"))) {
+    vonkries <- FALSE
+    relative <- TRUE
+    achromatic2 <- "all"
+    qcatch <- "Qi"
+    bg2 <- "ideal"
+    tr2 <- "ideal"
+    illum2 <- "ideal"
+    warning("segment analysis chosen, overriding incompatible parameters.", call. = FALSE)
   }
 
   # Grab the visual system
@@ -276,12 +274,13 @@ vismodel <- function(rspecdata,
     stop(
       "wavelength range in spectra and visual system data do not match - ",
       "spectral data must range between 300 and 700 nm in 1-nm intervals.",
-      "Consider interpolating using as.rspec()."
+      "Consider interpolating using as.rspec().",
+      call. = FALSE
     )
   }
 
   if (!isTRUE(all.equal(wl, sens_wl, check.attributes = FALSE))) {
-    stop("wavelength range in spectra and visual system data do not match")
+    stop("wavelength range in spectra and visual system data do not match", call. = FALSE)
   }
 
   # DEFINING ILLUMINANT & BACKGROUND
@@ -312,17 +311,13 @@ vismodel <- function(rspecdata,
     trans <- rep(1, dim(rspecdata)[1])
   }
 
-  if (tr2 != "ideal" && visual2 == "user-defined") {
-    if (inherits(fullS, "sensmod")) {
-      if (attr(fullS, "om")) {
-        warning(
-          "The visual system being used appears to already incorporate ocular ",
-          'transmission. Using anything other than trans = "ideal", means ',
-          "ocular media effects are being applied a second time.",
-          call. = FALSE
-        )
-      }
-    }
+  if (tr2 != "ideal" && visual2 == "user-defined" && inherits(fullS, "sensmod") && attr(fullS, "om")) {
+    warning(
+      "The visual system being used appears to already incorporate ocular ",
+      'transmission. Using anything other than trans = "ideal", means ',
+      "ocular media effects are being applied a second time.",
+      call. = FALSE
+    )
   }
 
   prepare_userdefined <- function(df) {
@@ -394,17 +389,17 @@ vismodel <- function(rspecdata,
   # Calculate lum
   if (achromatic2 %in% c("bt.dc", "ch.dc", "st.dc", "md.r1", "dm.r1", "cf.r", "ra.dc", "ml", "l", "all", "user-defined")) {
     L <- switch(achromatic2,
-      "bt.dc" = ,
-      "ch.dc" = ,
-      "st.dc" = ,
-      "md.r1" = ,
-      "dm.r1" = ,
-      "cf.r" = ,
-      "ra.dc" = sens[, grep(achromatic2, names(sens))],
-      "ml" = rowSums(S[, c(dim(S)[2] - 1, dim(S)[2])]),
-      "l" = S[, dim(S)[2]],
-      "all" = rowSums(S),
-      "user-defined" = achromatic
+      bt.dc = ,
+      ch.dc = ,
+      st.dc = ,
+      md.r1 = ,
+      dm.r1 = ,
+      cf.r = ,
+      ra.dc = sens[, grep(achromatic2, names(sens))],
+      ml = rowSums(S[, c(dim(S)[2] - 1, dim(S)[2])]),
+      l = S[, dim(S)[2]],
+      all = rowSums(S),
+      `user-defined` = achromatic
     )
     lum <- colSums(y * L * illum)
     Qi <- data.frame(cbind(Qi, lum))
@@ -452,7 +447,8 @@ vismodel <- function(rspecdata,
       length(res[res < 0]),
       " negative quantum-catch value(s) returned, which may be unreliable. ",
       "Consider whether the illuminant is properly scaled, and the appropriate",
-      " form of quantum catch is being calculated."
+      " form of quantum catch is being calculated.",
+      call. = FALSE
     )
   }
 
@@ -463,7 +459,7 @@ vismodel <- function(rspecdata,
 
   # Convert to relative
   if (relative) {
-    res[, !names(res) %in% "lum"] <- res[, !names(res) %in% "lum"] / rowSums(res[, !names(res) %in% "lum", drop = FALSE])
+    res[, names(res) != "lum"] <- res[, names(res) != "lum"] / rowSums(res[, names(res) != "lum", drop = FALSE])
   }
 
   class(res) <- c("vismodel", "data.frame")

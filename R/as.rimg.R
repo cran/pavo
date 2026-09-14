@@ -13,12 +13,13 @@
 #' @examples
 #'
 #' # Generate some fake image data
-#' fake <- array(c(
-#'   as.matrix(rep(c(0.2, 0.4, 0.6), each = 250)),
-#'   as.matrix(rep(c(0.4, 0.7, 0.8), each = 250)),
-#'   as.matrix(rep(c(0.6, 0.1, 0.2), each = 250))
-#' ),
-#' dim = c(750, 750, 3)
+#' fake <- array(
+#'   c(
+#'     as.matrix(rep(c(0.2, 0.4, 0.6), each = 250)),
+#'     as.matrix(rep(c(0.4, 0.7, 0.8), each = 250)),
+#'     as.matrix(rep(c(0.6, 0.1, 0.2), each = 250))
+#'   ),
+#'   dim = c(750, 750, 3)
 #' )
 #'
 #' # Inspect it
@@ -71,10 +72,10 @@ as.rimg.default <- function(object, name = "img") {
   }
 
   # Control flow for multi-images
-  if (!inherits(object, "list")) {
-    object2 <- list(object)
-  } else {
+  if (inherits(object, "list")) {
     object2 <- object
+  } else {
+    object2 <- list(object)
   }
 
   # Is it already colour-classified by the user?
@@ -92,11 +93,30 @@ as.rimg.default <- function(object, name = "img") {
     colclass <- FALSE
   }
 
-  if (!colclass) {
-
+  if (colclass) { # colour classified object
+    # Attributes
+    if (length(name) == 1) {
+      name <- rep(name, length(object2))
+    }
+    object2 <- lapply(seq_along(object2), function(j) attrgiver(object2[[j]], name[[j]])) # names
+    for (i in seq_along(object2)) {
+      attr(object2[[i]], "state") <- "colclass" # classification state
+      attr(object2[[i]], "k") <- length(table(object2[[i]])) # kcols
+      attr(object2[[i]], "class") <- c("rimg", "matrix") # class
+      attr(object2[[i]], "colnames") <- data.frame(name = seq_along(table(object2[[i]]))) # colour-category names (in progress)
+      attr(object2[[i]], "classRGB") <- data.frame(
+        R = rep(NA, length(table(object2[[i]]))),
+        G = rep(NA, length(table(object2[[i]]))),
+        B = rep(NA, length(table(object2[[i]])))
+      )
+    }
+    # The list itself needs attributes
+    class(object2) <- c("rimg", "list")
+    attr(object2, "state") <- "colclass"
+  } else {
     # Array check
     if (any(unlist(lapply(seq_along(object2), function(x) !is.array(object2[[x]]))))) {
-      stop("Images must be an array.")
+      stop("Images must be an array.", call. = FALSE)
     }
 
     # Duplicate channels if grayscale
@@ -121,27 +141,6 @@ as.rimg.default <- function(object, name = "img") {
     # The list itself needs attributes
     class(object2) <- c("rimg", "list")
     attr(object2, "state") <- "raw"
-  } else { # colour classified object
-
-    # Attributes
-    if (length(name) == 1) {
-      name <- rep(name, length(object2))
-    }
-    object2 <- lapply(seq_along(object2), function(j) attrgiver(object2[[j]], name[[j]])) # names
-    for (i in seq_along(object2)) {
-      attr(object2[[i]], "state") <- "colclass" # classification state
-      attr(object2[[i]], "k") <- length(table(object2[[i]])) # kcols
-      attr(object2[[i]], "class") <- c("rimg", "matrix") # class
-      attr(object2[[i]], "colnames") <- data.frame(name = seq_along(table(object2[[i]]))) # colour-category names (in progress)
-      attr(object2[[i]], "classRGB") <- data.frame(
-        R = rep(NA, length(table(object2[[i]]))),
-        G = rep(NA, length(table(object2[[i]]))),
-        B = rep(NA, length(table(object2[[i]])))
-      )
-    }
-    # The list itself needs attributes
-    class(object2) <- c("rimg", "list")
-    attr(object2, "state") <- "colclass"
   }
   # Output
   if (!inherits(object, "list") || length(object) == 1) {
@@ -195,8 +194,8 @@ is.rimg <- function(object) {
 #' papilio <- getimg(system.file("testdata/images/butterflies/papilio.png", package = "pavo"))
 #' \donttest{
 #' # Convert from class rimg to cimg
-#' if (requireNamespace("imager", quiety = TRUE)) {
-#'   papilio_cimg <- rimg2cimg(papilio)
+#' if (requireNamespace("imager", quietly = TRUE)) {
+#'   papilio_cimg <- imager::as.cimg(papilio)
 #'   class(papilio_cimg)
 #' }
 #' }
@@ -214,17 +213,15 @@ NULL
 
 #' @rdname img_conversion
 #'
-#' @export
-rimg2cimg <- function(image) {
+#' @exportS3Method imager::as.cimg
+as.cimg.rimg <- function(image) {
   ## Check for imager
-  if (requireNamespace("imager", quietly = TRUE)) {
-    image <- suppressWarnings(imager::as.cimg(image, cc = 3))
-    image
-  } else {
+  if (!requireNamespace("imager", quietly = TRUE)) {
     stop("Package \"imager\" needed for conversion to cimg. Please install it.",
-      call. = FALSE
+         call. = FALSE
     )
   }
+  NextMethod("as.cimg", image, cc = 3)
 }
 #' @rdname img_conversion
 #'

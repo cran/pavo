@@ -26,39 +26,35 @@ segplot <- function(segdata, labels = TRUE, lab.cex = 0.9,
                     out.lwd = 1, out.lty = 1, out.lcol = "black",
                     tick.loc = c(-1, -0.5, 0.5, 1),
                     square = TRUE, ...) {
-
   # Check if object is of class colorspace and tetrachromat
   if (!is.colspace(segdata) && !all(c("LM", "MS") %in% names(segdata))) {
     stop(
       "object is not of class ", dQuote("colspace"),
-      ", and does not contain LM, MS segment data"
+      ", and does not contain LM, MS segment data",
+      call. = FALSE
     )
   }
 
   if (is.colspace(segdata) && attr(segdata, "clrsp") != "segment") {
-    stop(dQuote("colspace"), " object is not a result of segspace()")
+    stop(dQuote("colspace"), " object is not a result of segspace()", call. = FALSE)
   }
 
-  arg <- list(...)
+  defaults <- list(
+    pch = 19,
+    xlim = c(-1.05, 1.01),
+    ylim = c(-1.05, 1.05),
+    xlab = " ",
+    ylab = " "
+  )
+
+  arg <- modifyList(
+    defaults,
+    list(...)
+  )
 
   # Set defaults
   if (square) {
     arg$asp <- 1
-  }
-  if (is.null(arg$pch)) {
-    arg$pch <- 19
-  }
-  if (is.null(arg$xlim)) {
-    arg$xlim <- c(-1.05, 1.01)
-  }
-  if (is.null(arg$ylim)) {
-    arg$ylim <- c(-1.05, 1.05)
-  }
-  if (is.null(arg$xlab)) {
-    arg$xlab <- " "
-  }
-  if (is.null(arg$ylab)) {
-    arg$ylab <- " "
   }
   arg$bty <- "n"
   arg$axes <- FALSE

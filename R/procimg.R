@@ -88,7 +88,6 @@ procimg <- function(image, resize = NULL, rotate = NULL, scaledist = NULL,
                     outline = FALSE, reclass = NULL, smooth = FALSE, iterations = 1L,
                     col = "red", obj_dist = NULL, obj_width = NULL, eye_res = NULL,
                     plotnew = FALSE, ...) {
-
   ## ------------------------------ Checks ------------------------------ ##
 
   ## Class
@@ -100,7 +99,7 @@ procimg <- function(image, resize = NULL, rotate = NULL, scaledist = NULL,
   ## Options
   if (is.null(scaledist) && !outline && is.null(resize) && is.null(rotate) && is.null(reclass) &&
     is.null(obj_dist) && is.null(obj_width) && is.null(eye_res)) {
-    stop("No options selected.")
+    stop("No options selected.", call. = FALSE)
   }
 
   ## If it's a single image, store it in a list for processing convenience,
@@ -138,13 +137,15 @@ procimg <- function(image, resize = NULL, rotate = NULL, scaledist = NULL,
 
   ## Scale ##
   if (is.numeric(scaledist)) {
-
     # Formatting
     if (length(scaledist) == 1) {
       scaledist <- as.list(rep(scaledist, length(image)))
     }
     if (length(scaledist) > 1 && length(scaledist) != length(image)) {
-      stop("Number of scales provided greater than one, but unequal to the the number of images. Provide a single scale to be recycled, or one per image.")
+      stop(
+        "Number of scales provided greater than one, but unequal to the the number of images. Provide a single scale to be recycled, or one per image.",
+        call. = FALSE
+      )
     }
 
     if (plotnew) dev.new(noRStudioGD = TRUE)
@@ -163,19 +164,24 @@ procimg <- function(image, resize = NULL, rotate = NULL, scaledist = NULL,
   if (!is.null(c(obj_dist, obj_width, eye_res))) {
     # Require all arguments
     if (!(is.numeric(obj_dist) && is.numeric(obj_width) && is.numeric(eye_res))) {
-      warning("Numeric values for each of obj_dist, obj_width, and eye_res ",
-              "must be specified for acuity modelling. Skipping acuity modelling.")
+      warning(
+        "Numeric values for each of obj_dist, obj_width, and eye_res ",
+        "must be specified for acuity modelling. Skipping acuity modelling.",
+        call. = FALSE
+      )
     }
     # Raw images only
     if (attr(image[[1]], "state") == "colclass") {
-      warning("Acuity modelling can only be run on non-colour-classified (raw) images. Skipping acuity modelling.")
+      warning("Acuity modelling can only be run on non-colour-classified (raw) images. Skipping acuity modelling.", call. = FALSE)
     }
     # Model
     if ((is.numeric(obj_dist) && is.numeric(obj_width) && is.numeric(eye_res) && attr(image[[1]], "state") == "raw")) {
-      message("When using the AcuityView algorithm, please remember to read (for full discussion and caveats) and cite: ",
-              "Caves EM & Johnsen S (2018). AcuityView: An r package for portraying ",
-              "the effects of visual acuity on scenes observed by an animal. Methods ",
-              "in Ecology and Evolution, 9(3), 793-797.")
+      message(
+        "When using the AcuityView algorithm, please remember to read (for full discussion and caveats) and cite: ",
+        "Caves EM & Johnsen S (2018). AcuityView: An r package for portraying ",
+        "the effects of visual acuity on scenes observed by an animal. Methods ",
+        "in Ecology and Evolution, 9(3), 793-797."
+      )
       for (i in seq_along(image)) {
         image[[i]] <- acuityview_pad(image[[i]], obj_dist, obj_width, eye_res)
       }
@@ -219,10 +225,9 @@ procimg <- function(image, resize = NULL, rotate = NULL, scaledist = NULL,
 }
 
 # Internal function for calibrating image scale
-#' @importFrom graphics plot rasterImage locator
+#' @importFrom graphics rasterImage locator
 #' @importFrom stats dist
 scaler <- function(image_i, scaledist_i, col, ...) {
-
   # Plot
   if (attr(image_i, "state") == "raw") {
     plot(image_i, axes = TRUE, col = NULL, ...)
@@ -239,7 +244,6 @@ scaler <- function(image_i, scaledist_i, col, ...) {
 
 # Internal function for selecting focal-stimulus outline
 outliner <- function(image_i, smooth_i, iterations_i, col, ...) {
-
   # Plot
   if (attr(image_i, "state") == "raw") {
     plot(image_i, axes = TRUE, col = NULL, ...)

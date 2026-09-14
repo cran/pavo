@@ -2,20 +2,19 @@
 # SUMMARY VARIABLES #
 #####################
 
-#' @importFrom utils combn
 huedisp <- function(tcsres) {
   if (nrow(tcsres) == 1) {
     return(NA)
   }
-  # This function can probably also be expressed with x,y,z or u,s,m,l, which
-  # might help write a more efficient code using linear algebra libs.
-  alphas <- combn(nrow(tcsres), 2, function(x) {
-    phi <- tcsres[x, "h.phi"]
-    theta <- tcsres[x, "h.theta"]
+  # Hue disparity is the angle between each pair of points' hue vectors
+  # (i.e. their (x, y, z) coordinates relative to the achromatic origin).
+  # Normalising each vector to unit length turns this into a simple dot
+  # product: for unit vectors, dot(v1, v2) == cos(angle between them).
+  xyz <- as.matrix(tcsres[c("x", "y", "z")])
+  unitvec <- xyz / sqrt(rowSums(xyz^2))
 
-    prod(cos(phi), cos(diff(theta))) + prod(sin(phi))
-  })
-  acos(alphas)
+  cosalphas <- tcrossprod(unitvec)
+  acos(cosalphas[upper.tri(cosalphas)])
 }
 
 
@@ -104,12 +103,7 @@ tcssum <- function(tcsres) {
 # Calculate hexagon hue angle (in degrees, moving clockwise, with 1200 as 0)
 # in the colour hexagon
 angle360 <- function(x, y) {
-  theta <- 90 - (atan2(y, x) * (180 / pi))
-  if (theta < 0) {
-    theta <- theta + 360
-  }
-
-  theta
+  (90 - atan2(y, x) * 180 / pi) %% 360
 }
 
 # Calculate the coarse hexagon sector
@@ -139,14 +133,14 @@ coarse_sec <- function(x) {
 
 ## Weighted stats
 weightmean <- function(x, wt) {
-  s <- which(is.finite(x * wt))
+  s <- is.finite(x * wt)
   wt <- wt[s]
   x <- x[s]
   sum(wt * x) / sum(wt)
 }
 
 weightsd <- function(x, wt) {
-  s <- which(is.finite(x + wt))
+  s <- is.finite(x + wt)
   wt <- wt[s]
   x <- x[s]
   xbar <- weightmean(x, wt)
@@ -158,16 +152,11 @@ circmean <- function(x) {
   sinr <- sum(sin(x))
   cosr <- sum(cos(x))
   circmean <- atan2(sinr, cosr)
-  circmean
 }
 
 circsd <- function(x) {
-  n <- length(x)
-  sinr <- sum(sin(x))
-  cosr <- sum(cos(x))
-  result <- sqrt(sinr^2 + cosr^2) / n
+  result <- 1 - circvar(x)
   circsd <- sqrt(-2 * log(result))
-  circsd
 }
 
 circvar <- function(x) {
@@ -175,5 +164,4 @@ circvar <- function(x) {
   sinr <- sum(sin(x))
   cosr <- sum(cos(x))
   circvar <- 1 - (sqrt(sinr^2 + cosr^2) / n)
-  circvar
 }

@@ -17,21 +17,25 @@
 #' (for no first rotation in the 3-dimensional case) or must match name
 #' in the original data that was used for [coldist()]. Defaults to 'u'.
 #' (only used if data has 3 dimensions).
-#' @param axis1 A vector of length 3 composed of 0's and 1's, with
-#' 1's representing the axes (x, y, z) to rotate around. Defaults to c(1, 1, 0), such
-#' that the rotation aligns with the xy plane (only used if data has 2 or 3 dimensions).
-#' Ignored if `ref1` is `NULL` (in 3-dimensional case only)
-#' @param axis2 A vector of length 3 composed of 0's and 1's, with
-#' 1's representing the axes (x, y, z) to rotate around. Defaults to c(0, 0, 1), such
-#' that the rotation aligns with the z axis (only used if data has 3 dimensions).
-#' Ignored if `ref2` is `NULL` (in 3-dimensional case only)
+#' @param axis1 A vector of length number of cones minus 1 composed of 0's and
+#' 1's, with 1's representing the axes (x, y, z) to rotate around. Defaults to
+#' c(1, 1, 0) in 3 dimensions, such that the rotation aligns with the xy plane,
+#' and c(1, 0) in 2 dimentions, such that the rotation is centered on the x
+#' axis. Ignored if `ref1` is `NULL` (in 3-dimensional case only). Ignored for
+#' dichromats.
+#' @param axis2 A vector of length number of cones minus 1 composed of 0's and
+#' 1's, with 1's representing the axes (x, y, z) to rotate around. Defaults to
+#' c(0, 0, 1) in 3 dimensions, such that the rotation aligns with the z axis,
+#' and c(0, 1) in 2 dimentions, such that the rotation is centered on the y
+#' axis. Ignored if `ref1` is `NULL` (in 3-dimensional case only). Ignored for
+#' dichromats.
 #'
 #' @examples
 #' # Load floral reflectance spectra
 #' data(flowers)
 #'
 #' # Estimate quantum catches visual phenotype of a Blue Tit
-#' vis.flowers <- vismodel(flowers, visual = 'bluetit')
+#' vis.flowers <- vismodel(flowers, visual = "bluetit")
 #'
 #' # Estimate noise-weighted colour distances between all flowers
 #' cd.flowers <- coldist(vis.flowers)
@@ -53,13 +57,12 @@
 
 jnd2xyz <- function(coldistres, center = TRUE, rotate = TRUE,
                     rotcenter = c("mean", "achro"), ref1 = "l", ref2 = "u",
-                    axis1 = c(1, 1, 0), axis2 = c(0, 0, 1)) {
-
+                    axis1, axis2) {
   # Accessory functions
   pos2 <- function(d12, d13, d23) {
     x3 <- d13
 
-    if (!d23 < d12 + d13) {
+    if (d23 >= d12 + d13) {
       x3 <- x3 * -1
     }
 
@@ -93,7 +96,7 @@ jnd2xyz <- function(coldistres, center = TRUE, rotate = TRUE,
   ncone <- attr(coldistres, "ncone")
 
   if (as.numeric(ncone) < 2 || as.numeric(ncone) > 4) {
-    stop("only methods for di-, tri- and tetrachromatic models are implemented so far", call. = TRUE)
+    stop("only methods for di-, tri- and tetrachromatic models are implemented so far", call. = FALSE)
   }
 
   references <- attr(coldistres, "resref")
@@ -104,7 +107,7 @@ jnd2xyz <- function(coldistres, center = TRUE, rotate = TRUE,
 
   # Strip 'lum' column if it's all NA
   if (all(is.na(coldistres$dL))) {
-    coldistres <- coldistres[, !names(coldistres) %in% "dL"]
+    coldistres <- coldistres[, names(coldistres) != "dL"]
   }
 
   combined <- rbind(coldistres, references)
@@ -140,7 +143,6 @@ jnd2xyz <- function(coldistres, center = TRUE, rotate = TRUE,
   }
 
   if (ncone == "3") {
-
     # first point
     coords[ptnames[1], ] <- c(0, 0)
 
@@ -270,14 +272,16 @@ jnd2xyz <- function(coldistres, center = TRUE, rotate = TRUE,
   attr(chromcoords, "resref") <- refstosave
 
   if (rotate) {
-    rotcenter <- match.arg(rotcenter)
-    rotarg <- list(
-      jnd2xyzres = chromcoords, center = rotcenter,
-      ref1 = ref1, ref2 = ref2, axis1 = axis1, axis2 = axis2
-    )
+      axis1 <- c(rep_len(1, as.numeric(ncone) - 2), 0)
+      axis2 <- c(0, 0, 1)
+      rotcenter <- match.arg(rotcenter)
+      rotarg <- list(
+        jnd2xyzres = chromcoords, center = rotcenter,
+        ref1 = ref1, ref2 = ref2, axis1 = axis1, axis2 = axis2
+      )
 
-    chromcoords <- do.call(jndrot, rotarg)
-  }
+      chromcoords <- do.call(jndrot, rotarg)
+    }
 
   chromcoords
 }

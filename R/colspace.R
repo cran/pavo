@@ -96,11 +96,7 @@ colspace <- function(vismodeldata,
                      space = c("auto", "di", "tri", "tcs", "hexagon", "coc", "categorical", "ciexyz", "cielab", "cielch", "segment"),
                      qcatch = NULL,
                      ...) {
-  space2 <- try(match.arg(space), silent = TRUE)
-
-  if (inherits(space2, "try-error")) {
-    stop("Invalid colorspace selected")
-  }
+  space2 <- match.arg(space)
 
   # Auto-define an appropriate space
   if (space2 == "auto") {
@@ -111,7 +107,8 @@ colspace <- function(vismodeldata,
         stop(
           "conenumb attribute is missing from vismodeldata. Please check",
           " that is a valid vismodel object or manually specify the space",
-          " argument"
+          " argument",
+          call. = FALSE
         )
       }
       space2 <-
@@ -119,7 +116,7 @@ colspace <- function(vismodeldata,
           "2" = "di",
           "3" = "tri",
           "4" = "tcs",
-          "seg" = "segment"
+          seg = "segment"
         )
     }
   }
@@ -127,20 +124,20 @@ colspace <- function(vismodeldata,
   # Run the model
   res <-
     switch(space2,
-      "di" = dispace(vismodeldata),
-      "tri" = trispace(vismodeldata),
-      "hexagon" = hexagon(vismodeldata),
-      "tcs" = tcspace(vismodeldata),
-      "coc" = coc(vismodeldata),
-      "categorical" = categorical(vismodeldata),
-      "ciexyz" = cie(vismodeldata, "XYZ", ...),
-      "cielab" = cie(vismodeldata, "LAB", ...),
-      "cielch" = cie(vismodeldata, "LCh", ...),
-      "segment" = segspace(vismodeldata)
+      di = dispace(vismodeldata),
+      tri = trispace(vismodeldata),
+      hexagon = hexagon(vismodeldata),
+      tcs = tcspace(vismodeldata),
+      coc = coc(vismodeldata),
+      categorical = categorical(vismodeldata),
+      ciexyz = cie(vismodeldata, "XYZ", ...),
+      cielab = cie(vismodeldata, "LAB", ...),
+      cielch = cie(vismodeldata, "LCh", ...),
+      segment = segspace(vismodeldata)
     )
 
   # Include lum for appropriate spaces
-  if (!any(space2 %in% c("segment", "ciexyz", "cielab", "cielch"))) {
+  if (!space2 %in% c("segment", "ciexyz", "cielab", "cielch")) {
     res$lum <- vismodeldata$lum
   }
 
@@ -158,11 +155,13 @@ colspace <- function(vismodeldata,
 
   # Check relative if user-defined input
   if (is.null(attr(res, "relative"))) {
-    attr(res, "relative") <- FALSE
     receptcols <- res[, colnames(res) %in% c("u", "s", "m", "l")]
-    if (isTRUE(all.equal(rowSums(receptcols), rowSums(receptcols / rowSums(receptcols)), tol = 0.001))) {
-      attr(res, "relative") <- TRUE
-    }
+
+    attr(res, "relative") <- isTRUE(all.equal(
+      rowSums(receptcols),
+      rep_len(1, nrow(receptcols)),
+      tolerance = 1e-4
+    ))
   }
 
   res

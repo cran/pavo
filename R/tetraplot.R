@@ -64,34 +64,37 @@ tetraplot <- function(tcsdata, theta = 45, phi = 10, perspective = FALSE,
                       achro = TRUE, achro.col = "grey", achro.size = 1, achro.line = FALSE, achro.lwd = 1, achro.lty = 3,
                       tetrahedron = TRUE, vert.cex = 1, vert.range = c(1, 2), out.lwd = 1, out.lcol = "darkgrey",
                       type = "p", labels = FALSE, gamut = FALSE, ...) {
-
   trange <- function(x, newmin, newmax) {
     (((x - min(x)) * (newmax - newmin)) / (max(x) - min(x))) + newmin
   }
 
   # get arguments
-  arg <- list(...)
-
-  if (is.null(arg$col)) arg$col <- 1
-  if (is.null(arg$cex)) arg$cex <- 1
-  if (is.null(arg$pch)) arg$pch <- 19
-  if (is.null(arg$xlab)) arg$xlab <- "x"
-  if (is.null(arg$ylab)) arg$ylab <- "y"
-  if (is.null(arg$zlab)) arg$zlab <- "z"
+  defaults <- list(
+    col = 1,
+    cex = 1,
+    pch = 19,
+    xlab = "x",
+    ylab = "y",
+    zlab = "z"
+  )
+  arg <- modifyList(
+    defaults,
+    list(...)
+  )
 
   col <- arg$col
   arg$col <- NULL
 
-
   # tetrahedron vertices
-  verts <- matrix(c(
-    0, 0, 0.75,
-    (-0.5 * sqrt(1.5)), (-1 / (2 * sqrt(2))), -0.25,
-    0, (1 / sqrt(2)), -0.25,
-    (0.5 * sqrt(1.5)), (-1 / (2 * sqrt(2))), -0.25
-  ),
-  byrow = TRUE, nrow = 4,
-  dimnames = list(c("u", "s", "m", "l"), c("x", "y", "z"))
+  verts <- matrix(
+    c(
+      0, 0, 0.75,
+      (-0.5 * sqrt(1.5)), (-1 / (2 * sqrt(2))), -0.25,
+      0, (1 / sqrt(2)), -0.25,
+      (0.5 * sqrt(1.5)), (-1 / (2 * sqrt(2))), -0.25
+    ),
+    byrow = TRUE, nrow = 4,
+    dimnames = list(c("u", "s", "m", "l"), c("x", "y", "z"))
   )
 
   # combinations of vertices to make facets
@@ -108,7 +111,6 @@ tetraplot <- function(tcsdata, theta = 45, phi = 10, perspective = FALSE,
 
   # if no limits are given, estimate based on tetrahedron or tcsdataa limits
   if (plims) {
-
     # first check if all xyzlim are null
     if (!all(vapply(list(arg$xlim, arg$ylim, arg$zlim), is.null, logical(1)))) {
       stop('"xlim", "ylim" and "zlim" must either all be NULL or all be vectors of length 2', call. = FALSE)
@@ -227,7 +229,6 @@ tetraplot <- function(tcsdata, theta = 45, phi = 10, perspective = FALSE,
   # add tetrahedron lines and vertices behind the data
 
   if (tetrahedron) {
-
     # vertice colours
     vcols <- setNames(
       c("darkorchid1", "cornflowerblue", "mediumseagreen", "firebrick1"),
@@ -254,7 +255,7 @@ tetraplot <- function(tcsdata, theta = 45, phi = 10, perspective = FALSE,
     # get 3 most in back
     inback <- names(sort(combdist)[seq_len(3)])
 
-    linback <- grepl(paste0(inback, collapse = "|"), rownames(segs))
+    linback <- grepl(paste(inback, collapse = "|"), rownames(segs))
 
     segments(
       segs[linback, 1, drop = FALSE],

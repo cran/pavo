@@ -4,7 +4,18 @@
 \alias{bootcoldist}
 \title{Bootstrap colour distance confidence intervals}
 \usage{
-bootcoldist(vismodeldata, by, boot.n = 1000, alpha = 0.95, raw = FALSE, ...)
+bootcoldist(
+  vismodeldata,
+  by,
+  boot.n = 1000,
+  alpha = 0.95,
+  raw = FALSE,
+  ...,
+  cluster = NULL,
+  nesting = c("auto", "crossed", "nested"),
+  ci.type = c("perc", "bca"),
+  correct = FALSE
+)
 }
 \arguments{
 \item{vismodeldata}{(required) quantum catch colour data.
@@ -20,10 +31,107 @@ the object belongs to.}
 \item{alpha}{the confidence level for the confidence intervals (defaults to 0.95)}
 
 \item{raw}{should the full set of bootstrapped distances (equal in length to boot.n)
-be returned, instead of the summary distances and CI's? Defaults to FALSE.}
+be returned, instead of the summary distances and CI's? Defaults to FALSE.
+Each row is one bootstrap replicate, so values sharing a row, whether for
+different contrasts or for dS and dL, were calculated from the same resampled
+data and can be compared with one another.}
 
 \item{...}{other arguments to be passed to \code{\link[=coldist]{coldist()}}. Must at minimum
 include \code{n} and \code{weber}. See \code{\link[=coldist]{coldist()}} for details.}
+
+\item{cluster}{an optional numeric or character vector, of the same length as
+\code{by}, identifying the higher-level unit (e.g. the individual, colony, or
+patch-bearing pattern) that each row belongs to. When supplied, resampling is
+done over whole clusters rather than over individual rows, which is
+appropriate whenever rows are not independent of one another. Defaults to
+NULL, in which case rows are resampled independently within each group, as in
+previous versions.}
+
+\item{nesting}{the relationship between \code{cluster} and \code{by}, one of \code{"auto"}
+(the default), \code{"crossed"}, or \code{"nested"}. Under \code{"crossed"}, clusters span
+the levels of \code{by} (e.g. the same individual contributes a crown, throat and
+breast measurement) and a single draw of clusters is shared across groups,
+which preserves the pairing between them. Under \code{"nested"}, each cluster
+belongs to exactly one group (e.g. repeated measurements of an individual
+within a population) and clusters are drawn independently within each group.
+\code{"auto"} chooses between the two by checking whether any cluster appears
+under more than one level of \code{by}. Ignored when \code{cluster} is NULL.
+
+Crossed resampling assumes the crossing is complete, so that every group of a
+contrast holds every cluster. Where only some clusters are shared, a group
+holding a subset of them contributes a varying number of rows from one
+replicate to the next, and its interval will be wider than it should be. Give
+such designs one contrast at a time, or label clusters so that groups which do
+not genuinely share individuals do not appear to. Reusing the labels
+\code{ind1}, \code{ind2}, ... within each of several populations is the usual way this
+happens by accident.}
+
+\item{ci.type}{the type of confidence interval, either \code{"perc"} (the default)
+for percentiles of the bootstrap distribution, or \code{"bca"} for bias-corrected
+and accelerated limits. Colour distances are bounded below by zero and are
+usually right-skewed, which is the situation in which percentile limits sit
+off-centre. \code{bca} shifts them to account for both that skew and for where the
+empirical distance falls within the bootstrap distribution.}
+
+\item{correct}{logical. Should the distance be corrected for the sampling
+error in the group means? Defaults to \code{FALSE} for consistency with previous
+versions, but \code{TRUE} is recommended wherever it is available, since the
+uncorrected distance is biased upwards for any data at all. Both the estimate
+and its interval move downwards, so a contrast will less often have its lower
+limit above a given threshold. The interval is if anything slightly wider,
+since the correction is estimated rather than known and the bootstrap carries
+that uncertainty as well.
+
+The distance between two group means is biased upwards, because each mean is
+estimated with error and distance is a convex function of that error. On the
+squared scale that displacement is the mean squared pairwise distance among a
+group's observations divided by twice their number, summed over the two
+groups, so it is largest when groups are small and internally variable and it
+does not vanish as the true separation goes to zero. Two samples drawn from a
+single population will therefore be separated by an apparently non-zero
+distance. Setting \code{correct = TRUE} subtracts the displacement from the
+empirical distance and from every bootstrap replicate, using in each case the
+observations that replicate drew, and returns the square root of what
+remains. A distance that would turn negative becomes zero, in the same way
+and for the same reason as a negative variance component.
+
+The subtraction is exactly unbiased on the squared scale. Taking the square
+root of an unbiased estimate of a squared distance is not itself unbiased,
+and errs slightly low, so a corrected distance is a little conservative.
+
+Because flooring at zero is a presentation choice rather than part of the
+estimator, the signed corrected square is returned as the \code{"dS.sq"} attribute
+of the result. That is the quantity the correction is unbiased for, and the
+one to carry into any further calculation or meta-analysis; the distance in
+the table is its square root with negatives set to zero.
+
+Where \code{cluster} is given and the design is crossed, so that the same
+individuals contribute to both groups of a contrast, the two group means are
+correlated and their covariance belongs in the displacement. The correction
+then works from the differences between each individual's own pair of
+measurements, which carries that covariance. Treating the groups as
+independent in this case would subtract far too much. Designs in which only
+some individuals are shared between two groups are refused, since neither
+estimator applies. Exact unbiasedness assumes clusters of roughly equal size,
+because the group mean is taken over rows while the displacement is estimated
+over clusters. Under marked imbalance the two no longer agree: the
+between-cluster part of the displacement is under-corrected and the
+within-cluster part over-corrected, so the net direction depends on which
+source of variation dominates and the departure is not necessarily small.
+Where cluster sizes are very uneven, treat the result as approximate.
+
+The correction relies on the distance being one that arises from an inner
+product, and so is unavailable with \code{noise = "quantum"}, in the \code{CIELAB},
+\code{CIELCh} and \code{coc} spaces, and for achromatic contrast in a colourspace
+model, where luminance contrast is a ratio rather than a distance. It cannot
+currently be combined with \code{ci.type = "bca"}.
+
+A design in which clusters span the levels of \code{by} is crossed whatever
+\code{nesting} says, so \code{correct = TRUE} refuses \code{nesting = "nested"} in that
+case rather than treating correlated group means as independent.
+
+Note that \code{cluster}, \code{nesting}, \code{ci.type} and \code{correct} follow \code{...}, and so
+must all be named in full when used.}
 }
 \value{
 a matrix including the empirical mean and bootstrapped
@@ -35,11 +143,26 @@ Uses a bootstrap procedure to generate confidence intervals
 for the mean colour distance between two or more samples of colours
 }
 \details{
+\subsection{Parallel processing}{
+
 You can customise the type of parallel processing used by this function with
 the \code{\link[future:plan]{future::plan()}} function. This works on all operating systems, as well
 as high performance computing (HPC) environment. Similarly, you can customise
 the way progress is shown with the \code{\link[progressr:handlers]{progressr::handlers()}} functions
 (progress bar, acoustic feedback, nothing, etc.)
+}
+
+\subsection{Custom parsers}{
+
+To create a custom parser to pass to the \code{parser} argument, you need to create
+with the following signature:
+\itemize{
+\item input: a file path (string) as a first argument, and optionally, any
+additional arguments needed to parse the file. These arguments can be passed
+to the \code{lr_get_spec()} function via the \code{...} argument.
+\item output: a named list of two elements, as defined in \code{lr_parse_generic()}.
+}
+}
 }
 \examples{
 \donttest{
@@ -49,6 +172,36 @@ data(sicalis)
 vm <- vismodel(sicalis, achromatic = "bt.dc", relative = FALSE)
 gr <- gsub("ind..", "", rownames(vm))
 bootcoldist(vm, by = gr, n = c(1, 2, 2, 4), weber = 0.1, weber.achro = 0.1)
+
+# These data are hierarchically structured, since each of the seven individuals
+# contributes one crown, throat, and breast measurement. Rows sharing an
+# individual are therefore not independent, and we can resample whole
+# individuals rather than individual rows to account for it.
+ind <- substr(rownames(vm), 1, 4)
+bootcoldist(vm,
+  by = gr, cluster = ind,
+  n = c(1, 2, 2, 4), weber = 0.1, weber.achro = 0.1
+)
+
+# The distances themselves are still inflated, since each group mean is
+# estimated from only seven birds and the distance between two noisy means
+# exceeds the distance between the true ones. correct = TRUE removes that
+# displacement, and every contrast shrinks.
+bootcoldist(vm,
+  by = gr, cluster = ind, correct = TRUE,
+  n = c(1, 2, 2, 4), weber = 0.1, weber.achro = 0.1
+)
+
+# These data are crossed, since every bird supplies all three patches, so the
+# three group means are correlated with one another. Supplying cluster, as
+# above, lets the correction work from each bird's own differences between
+# patches, which carries that shared bird-level variation. Omitting it treats
+# the groups as independent samples and removes more than it should, so
+# compare the two and prefer the clustered one.
+bootcoldist(vm,
+  by = gr, correct = TRUE,
+  n = c(1, 2, 2, 4), weber = 0.1, weber.achro = 0.1
+)
 
 # Run the same again, though as a simple colourspace model
 data(sicalis)

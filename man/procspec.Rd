@@ -6,10 +6,11 @@
 \usage{
 procspec(
   rspecdata,
-  opt = c("none", "smooth", "maximum", "minimum", "bin", "sum", "center"),
+  opt = c("none", "smooth", "maximum", "minimum", "bin", "sum", "center", "clip"),
   fixneg = c("none", "addmin", "zero"),
   span = 0.25,
-  bins = 20
+  bins = 20,
+  clip_range = NULL
 )
 }
 \arguments{
@@ -30,6 +31,8 @@ Optimal smoothing parameter can be assessed by using \code{\link[=plotsmooth]{pl
 argument must be set.
 \item \code{"center"} centers individual spectra by subtracting mean reflectance from
 all values.
+\item \code{"clip"} removes a specified range of wavelengths and replaces them by
+linear interpolation (clipping occurs before smoothing). \code{clip_range} must be provided.
 }}
 
 \item{fixneg}{how to handle negative values. Possibilities are:
@@ -44,6 +47,10 @@ value to zero, but scaling other values accordingly).
 \item{span}{sets the smoothing parameter used by \code{\link[=loess.smooth]{loess.smooth()}}.}
 
 \item{bins}{sets the number of equally sized wavelength bins for \code{opt = "bin"}.}
+
+\item{clip_range}{either a numeric vector indicating the two bounds of the range
+of wavelengths to clip for \code{opt = "clip"}, or a list of such numeric vectors if multiple ranges
+are to be clipped.}
 }
 \value{
 A data frame of class \code{rspec} with the processed data.
@@ -62,6 +69,13 @@ plot(teal.sm, select = 10)
 # Normalize to max of unity
 teal.max <- procspec(teal, opt = c("max"))
 plot(teal.max, select = 10)
+
+# Smoothing directly severe artifacts can artificially modify the shape of
+# the entire spectrum. In this case, it is better to clip the artifact and
+# then smooth the data.
+teal_clip <- procspec(teal, opt = c("clip", "smooth"), clip_range = c(600, 650), span = 0.25)
+plot(teal_clip, select = 10)
+
 }
 \references{
 Cuthill, I., Bennett, A. T. D., Partridge, J. & Maier, E. 1999.

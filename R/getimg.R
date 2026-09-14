@@ -30,7 +30,6 @@
 
 getimg <- function(imgpath = getwd(), subdir = FALSE, subdir.names = FALSE,
                    max.size = 1) {
-
   ## ------------------------------ Checks ------------------------------ ##
 
   ## Allowed extensions
@@ -39,7 +38,7 @@ getimg <- function(imgpath = getwd(), subdir = FALSE, subdir.names = FALSE,
   ## ------------------------------ Main ------------------------------ ##
 
   # If file extensions are in 'imgpath', it's a single image being directly specified
-  if (grepl(paste(ext, collapse = "|"), imgpath, ignore.case = TRUE)) {
+  if (any(endsWith(tolower(imgpath), ext))) {
     imgdat <- as.rimg(image_read(imgpath), name = file_path_sans_ext(basename(imgpath)))
 
     # Warn of slowness if dimensions are large
@@ -49,7 +48,6 @@ getimg <- function(imgpath = getwd(), subdir = FALSE, subdir.names = FALSE,
 
     # Otherwise it's a directory of images
   } else {
-
     # Set allowed file extensions
     extension <- paste0("\\.", ext, "$", collapse = "|")
 
@@ -59,7 +57,7 @@ getimg <- function(imgpath = getwd(), subdir = FALSE, subdir.names = FALSE,
       recursive = subdir, include.dirs = subdir,
       ignore.case = TRUE
     )
-    files <- paste0(imgpath, "/", file_names)
+    files <- file.path(imgpath, file_names)
 
     if (subdir.names) {
       file_names <- gsub(extension, "", file_names, ignore.case = TRUE)
@@ -68,7 +66,7 @@ getimg <- function(imgpath = getwd(), subdir = FALSE, subdir.names = FALSE,
     }
 
     if (length(file_names) == 0) {
-      stop("No files found at specified location.")
+      stop("No files found at specified location.", call. = FALSE)
     }
 
     message(length(files), " files found; importing images.")
@@ -77,7 +75,7 @@ getimg <- function(imgpath = getwd(), subdir = FALSE, subdir.names = FALSE,
     imgsize <- image_info(image_read(files[1]))["filesize"]
     totalsize <- ((imgsize * 8) * length(file_names)) / (1024^3)
     if (totalsize > max.size) {
-      stop("Total size of images likely exceeds available memory. Check max.size is set appropriately.")
+      stop("Total size of images likely exceeds available memory. Check max.size is set appropriately.", call. = FALSE)
     }
 
     # Warn of slowness if size is large

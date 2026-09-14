@@ -43,10 +43,8 @@ aggspec <- function(rspecdata, by = NULL, FUN = mean, trim = TRUE) {
     return(res)
   }
 
-  if (is.numeric(by)) {
-    if (ncol(y) %% by != 0) {
-      stop("by not a multiple of number of spectra")
-    }
+  if (is.numeric(by) && ncol(y) %% by != 0) {
+    stop("by not a multiple of number of spectra", call. = FALSE)
   }
 
   # Check if the by argument has a 'wl' entry (e.g. if names were obtained
@@ -65,11 +63,10 @@ aggspec <- function(rspecdata, by = NULL, FUN = mean, trim = TRUE) {
       by[id] <- lapply(by[id], "[", -unlist(wl_id)[id])
     }
     # check that wl column is the same for all vectors
-    if (length(unique(wl_id)) == 1) {
-      by <- do.call("paste", c(by, sep = "."))
-    } else {
-      stop("mismatch in column names of input vectors")
+    if (length(unique(wl_id)) != 1) {
+      stop("mismatch in column names of input vectors", call. = FALSE)
     }
+    by <- do.call(paste, c(by, sep = "."))
   }
 
   # retain original 'by' values
@@ -88,7 +85,8 @@ aggspec <- function(rspecdata, by = NULL, FUN = mean, trim = TRUE) {
     stop(
       dQuote(deparse(substitute(by))),
       " is not of same length as columns in ",
-      dQuote(deparse(substitute(data)))
+      dQuote(deparse(substitute(data))),
+      call. = FALSE
     )
   }
 
@@ -97,6 +95,7 @@ aggspec <- function(rspecdata, by = NULL, FUN = mean, trim = TRUE) {
   by <- factor(by) # is this necessary?
 
   # Convert to data.frame now as to retain ALTREP wl when using cbind() later
+  # nolint next: undesirable_function_linter. Since FUN can have return of length > 1
   dat <- data.frame(sapply(unique(by), function(z) {
     apply(y[which(by == z)], 1, FUN)
   }))

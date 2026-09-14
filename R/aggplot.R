@@ -27,7 +27,7 @@
 #'
 #' @export
 #'
-#' @importFrom graphics legend lines par plot.default polygon
+#' @importFrom graphics legend lines par polygon
 #' @importFrom grDevices adjustcolor
 #' @importFrom stats sd
 #'
@@ -53,7 +53,6 @@
 
 aggplot <- function(rspecdata, by = NULL, FUN.center = mean, FUN.error = sd,
                     lcol = NULL, shadecol = NULL, alpha = 0.2, legend = FALSE, ...) {
-
   # take aggregated data
   cntplotspecs <- aggspec(rspecdata, by = by, FUN = FUN.center)
   errplotspecs <- aggspec(rspecdata, by = by, FUN = FUN.error)
@@ -89,41 +88,26 @@ aggplot <- function(rspecdata, by = NULL, FUN.center = mean, FUN.error = sd,
   polygon_wl <- c(wl, rev(wl))
 
   # Set sensible plotting defaults
-  arg <- list(...)
-
-  if (is.null(arg$xlab)) {
-    arg$xlab <- "Wavelength (nm)"
-  }
-  if (is.null(arg$ylab)) {
-    arg$ylab <- "Reflectance (%)"
-  }
-  if (is.null(arg$xlim)) {
-    arg$xlim <- range(wl)
-  }
-  if (is.null(arg$ylim)) {
-    arg$ylim <- range(polygon_data, cntplotspecs, na.rm = TRUE)
-  }
+  defaults <- list(
+    xlab = "Wavelegth (nm)",
+    ylab = "Reflectance (%)",
+    xlim = range(wl),
+    ylim = range(polygon_data, cntplotspecs, na.rm = TRUE),
+    lwd = 1,
+    lty = 1
+  )
+  arg <- modifyList(
+    defaults,
+    list(...)
+  )
 
   # line width
-  if (!is.null(arg$lwd)) {
-    lwd <- arg$lwd
-  }
-
-  if (is.null(arg$lwd)) {
-    lwd <- 1
-  }
+  lwd <- arg$lwd
+  # coloring for overlay plot & others
+  lty <- arg$lty
 
   if (length(lwd) < ncol(cntplotspecs)) {
     lwd <- rep(lwd, ncol(cntplotspecs))
-  }
-
-  # coloring for overlay plot & others
-  if (!is.null(arg$lty)) {
-    lty <- arg$lty
-  }
-
-  if (is.null(arg$lty)) {
-    lty <- 1
   }
 
   if (length(lty) < ncol(cntplotspecs)) {
@@ -138,12 +122,14 @@ aggplot <- function(rspecdata, by = NULL, FUN.center = mean, FUN.error = sd,
     lcol <- rep(lcol, ncol(cntplotspecs))
   }
 
-  col_list <- c(
-    "#E41A1C", "#377EB8", "#4DAF4A", "#984EA3",
-    "#FF7F00", "#FFFF33", "#A65628", "#F781BF"
+  col_list <- grDevices::palette.colors(
+    ncol(cntplotspecs),
+    palette = "Okabe-Ito",
+    alpha = 1,
+    recycle = TRUE
   )
 
-  col_list <- rep(col_list, length.out = dim(cntplotspecs)[2])
+  col_list <- rep_len(col_list, dim(cntplotspecs)[2])
 
   if (is.null(shadecol)) {
     shadecol <- col_list

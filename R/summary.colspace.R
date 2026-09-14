@@ -70,7 +70,7 @@ summary.colspace <- function(object, by = NULL, ...) {
 
   # Check 'by' is correctly specified when relevant (space = tcs)
   if (is.numeric(by) && attr(object, "clrsp") == "tcs" && nrow(object) %% by != 0) {
-    stop("The value passed to 'by' is not a multiple of the number of spectra")
+    stop("The value passed to 'by' is not a multiple of the number of spectra", call. = FALSE)
   }
 
   if (!is.null(attr(object, "data.maxgamut"))) {
@@ -117,7 +117,7 @@ summary.colspace <- function(object, by = NULL, ...) {
       }
 
       by <- factor(by)
-      res.c <- data.frame(t(sapply(levels(by), function(z) tcssum(object[which(by == z), ]))))
+      res.c <- data.frame(t(vapply(levels(by), function(z) tcssum(object[by == z, ]), numeric(13))))
       row.names(res.c) <- levels(by)
     } else {
       res.c <- data.frame(t(tcssum(object)))

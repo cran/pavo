@@ -39,13 +39,13 @@
 plot.rimg <- function(x, axes = TRUE, col = NULL, ...) {
   multi_image <- inherits(x, "list") # Single or multiple images?
 
-  if (!multi_image) {
-    defaultrasterImageplot(x, axes = axes, col = col, ...)
-  } else {
+  if (multi_image) {
     for (i in seq_along(x)) {
       readline(prompt = "Press [enter] for next plot")
       defaultrasterImageplot(x[[i]], axes = axes, col = col, ...)
     }
+  } else {
+    defaultrasterImageplot(x, axes = axes, col = col, ...)
   }
 }
 
@@ -56,7 +56,6 @@ defaultrasterImageplot <- function(imagedata, axes, col, ...) {
   if (missing(axes)) axes <- TRUE
 
   if (attr(imagedata, "state") == "colclass") {
-
     # Transform again
     img3 <- rev(t(apply(imagedata, 1, rev))) # mirror
     dim(img3) <- dim(imagedata)
@@ -92,15 +91,20 @@ defaultrasterImageplot <- function(imagedata, axes, col, ...) {
   }
 
   # Defaults
-  arg <- list(...)
-  if (is.null(arg$xlab)) arg$xlab <- "x"
-  if (is.null(arg$ylab)) arg$ylab <- "y"
-  if (is.null(arg$main)) arg$main <- attr(imagedata, "imgname")
-  if (is.null(arg$asp)) arg$asp <- dim(imagedata2)[1] / dim(imagedata2)[2]
-  if (is.null(arg$xlim)) arg$xlim <- c(1, dim(imagedata2)[2])
-  if (is.null(arg$ylim)) arg$ylim <- c(dim(imagedata2)[1], 1)
-  if (is.null(arg$xaxs)) arg$xaxs <- "i"
-  if (is.null(arg$yaxs)) arg$yaxs <- "i"
+  defaults <- list(
+    xlab = "x",
+    ylab = "y",
+    main = attr(imagedata, "imgname"),
+    asp = dim(imagedata2)[1] / dim(imagedata2)[2],
+    xlim = c(1, dim(imagedata2)[2]),
+    ylim = c(dim(imagedata2)[1], 1),
+    xaxs = "i",
+    yaxs = "i"
+  )
+  arg <- modifyList(
+    defaults,
+    list(...)
+  )
 
   plot.new()
   do.call(plot.window, arg)

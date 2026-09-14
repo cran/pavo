@@ -1,7 +1,7 @@
 Package: pavo
 Title: Perceptual Analysis, Visualization and Organization of Spectral
         Colour Data
-Version: 2.9.0
+Version: 2.10.0
 Authors@R: 
     c(person(given = "Thomas",
              family = "White",
@@ -31,32 +31,34 @@ Authors@R:
              role = "aut",
              email = "bittonp@uwindsor.ca",
              comment = c(ORCID = "0000-0001-5984-2331")))
-Description: A cohesive framework for the spectral and spatial analysis of 
-    colour described in Maia, Eliason, Bitton, Doucet & Shawkey (2013) 
+Description: A cohesive framework for the spectral and spatial analysis of
+    colour described in Maia, Eliason, Bitton, Doucet & Shawkey (2013)
     <doi:10.1111/2041-210X.12069> and Maia, Gruson, Endler & White (2019)
     <doi:10.1111/2041-210X.13174>.
 License: GPL (>= 2)
-URL: http://pavo.colrverse.com, https://github.com/rmaia/pavo/
+URL: https://pavo.colrverse.com, https://github.com/rmaia/pavo/
 BugReports: https://github.com/rmaia/pavo/issues
-Depends: R (>= 3.5.0)
+Depends: R (>= 4.1)
 Imports: cluster, future.apply, geometry(>= 0.4.0), lightr(>= 1.0),
-        magick, farver, plot3D, progressr, sf, viridisLite
+        magick, farver, plot3D, progressr, sf
 Suggests: alphashape3d, imager, knitr, mapproj, rgl, rmarkdown,
         testthat(>= 2.99.0), vdiffr, digest
 VignetteBuilder: knitr
 Config/Needs/website: pkgdown
 Encoding: UTF-8
 Language: en-GB
-RoxygenNote: 7.2.3
 Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.0
 NeedsCompilation: no
-Packaged: 2023-09-24 09:43:04 UTC; twhite
-Author: Thomas White [aut, cre] (<https://orcid.org/0000-0002-3976-1734>),
-  Rafael Maia [aut] (<https://orcid.org/0000-0002-7563-9795>),
-  Hugo Gruson [aut] (<https://orcid.org/0000-0002-4094-1476>),
+Packaged: 2026-09-14 12:13:10 UTC; twhite
+Author: Thomas White [aut, cre] (ORCID:
+    <https://orcid.org/0000-0002-3976-1734>),
+  Rafael Maia [aut] (ORCID: <https://orcid.org/0000-0002-7563-9795>),
+  Hugo Gruson [aut] (ORCID: <https://orcid.org/0000-0002-4094-1476>),
   John Endler [aut],
   Chad Eliason [aut],
-  Pierre-Paul Bitton [aut] (<https://orcid.org/0000-0001-5984-2331>)
+  Pierre-Paul Bitton [aut] (ORCID:
+    <https://orcid.org/0000-0001-5984-2331>)
 Maintainer: Thomas White <thomas.white026@gmail.com>
 Repository: CRAN
-Date/Publication: 2023-09-24 10:10:02 UTC
+Date/Publication: 2026-09-14 22:50:02 UTC

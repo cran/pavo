@@ -27,7 +27,7 @@
 #' explorespec(sicalis, 3, ylim = c(0, 100), legpos = c(500, 80))
 #' @author Pierre-Paul Bitton \email{bittonp@@uwindsor.ca}
 
-explorespec <- function(rspecdata, by = NULL,
+explorespec <- function(rspecdata, by = 1,
                         scale = c("equal", "free"),
                         legpos = "topright", ...) {
   oldpar <- par(no.readonly = TRUE)
@@ -40,15 +40,10 @@ explorespec <- function(rspecdata, by = NULL,
 
   scale <- match.arg(scale)
 
-  # default by value
-  if (is.null(by)) {
-    by <- 1
-  }
-
   # check if the by argument has a 'wl' entry (e.g. if names were obtained through
   # regex conditions on the original spec names) and remove it
   if ("wl" %in% by) {
-    by <- by[-which(by == "wl")]
+    by <- by[by != "wl"]
   }
   # Allow for means of every "by" data, if "by" is a single number
   # i.e. if by=3, average every 3 consecutive data of "data"
@@ -63,7 +58,8 @@ explorespec <- function(rspecdata, by = NULL,
     stop(
       dQuote(deparse(substitute(by))),
       " is not of same length as columns in ",
-      dQuote(deparse(substitute(data)))
+      dQuote(deparse(substitute(data))),
+      call. = FALSE
     )
   }
 
@@ -101,7 +97,7 @@ explorespec <- function(rspecdata, by = NULL,
   arg$x <- wl
 
   if (is.null(arg$col)) {
-    col_list <- viridisLite::viridis(max(table(by)))
+    col_list <- grDevices::hcl.colors(max(table(by)))
   } else {
     col_list <- arg$col
   }
@@ -114,7 +110,7 @@ explorespec <- function(rspecdata, by = NULL,
 
   # TODO: should be able to deal with this if there are NAs in the by vector
   if (anyNA(by)) {
-    warning("NA values in by vector. please check.")
+    warning("NA values in by vector. please check.", call. = FALSE)
   }
 
   # Do the plotting
@@ -129,7 +125,7 @@ explorespec <- function(rspecdata, by = NULL,
     }
 
     # SET OPTIONAL ARGUMENTS
-    if (all(is.null(arg$ylim), scale == "free")) {
+    if (is.null(arg$ylim) && scale == "free") {
       arg$ylim <- c(min(bloc), max(bloc)) * yaxismult
     }
 
@@ -156,7 +152,7 @@ explorespec <- function(rspecdata, by = NULL,
     leg <- names(bloc)
 
     if (!is.null(dim(bloc))) {
-      legcolor <- rep(col_list, length.out = dim(bloc)[2])
+      legcolor <- rep_len(col_list, dim(bloc)[2])
     } else {
       legcolor <- col_list
     }
@@ -182,15 +178,13 @@ explorespec <- function(rspecdata, by = NULL,
         text.col = legcolor
       )
     }
-    if (!is.null(dim(bloc))) {
-      if (dim(bloc)[2] > 1) {
-        for (j in 2:dim(bloc)[2]) {
-          arg$y <- bloc[, j]
-          arg$col <- legcolor[j]
-          do.call(lines, arg)
-        }
-        legend(x = legx, y = legy, legend = names(bloc), cex = 0.9, bty = "n", text.col = legcolor)
+    if (!is.null(dim(bloc)) && dim(bloc)[2] > 1) {
+      for (j in 2:dim(bloc)[2]) {
+        arg$y <- bloc[, j]
+        arg$col <- legcolor[j]
+        do.call(lines, arg)
       }
+      legend(x = legx, y = legy, legend = names(bloc), cex = 0.9, bty = "n", text.col = legcolor)
     }
     arg$col <- legcolor[1]
     if (scale == "free") {
@@ -209,6 +203,6 @@ explorespec <- function(rspecdata, by = NULL,
 
   # do we need this still?
   if ((dim(rspecdata)[2] / numby) != round((dim(rspecdata)[2] / numby))) {
-    warning("by is not a factor of the number of column in rspecdata")
+    warning("by is not a factor of the number of column in rspecdata", call. = FALSE)
   }
 }

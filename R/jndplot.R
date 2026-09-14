@@ -38,7 +38,7 @@
 #'
 #' @export
 #'
-#' @importFrom graphics plot.default par plot.default points arrows
+#' @importFrom graphics par points arrows
 #' @importFrom grDevices trans3d
 #'
 #' @keywords internal
@@ -48,7 +48,7 @@
 #' data(flowers)
 #'
 #' # Estimate quantum catches visual phenotype of a Blue Tit
-#' vis.flowers <- vismodel(flowers, visual = 'bluetit')
+#' vis.flowers <- vismodel(flowers, visual = "bluetit")
 #'
 #' # Estimate noise-weighted colour distances between all flowers
 #' cd.flowers <- coldist(vis.flowers)
@@ -69,10 +69,8 @@
 jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
                     arrow.labels = TRUE, arrow.col = "darkgrey", arrow.p = 1, labels.cex = 1,
                     margin = "recommended", square = TRUE, ...) {
-  if (achro) {
-    if (!"lum" %in% colnames(x)) {
-      stop('"achro" is set to TRUE but data does not have a "lum" column.')
-    }
+  if (achro && !"lum" %in% colnames(x)) {
+    stop('"achro" is set to TRUE but data does not have a "lum" column.', call. = FALSE)
   }
 
   arrow <- match.arg(arrow)
@@ -91,7 +89,7 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
   }
 
   if (plotdims == 4) {
-    stop('cannot use "achro=TRUE" when chromatic space is three-dimensional.')
+    stop('cannot use "achro=TRUE" when chromatic space is three-dimensional.', call. = FALSE)
   }
 
   # CRAN won't accept triple : arguments and persp.default is not exported,
@@ -222,7 +220,8 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
 
       # Find angle (atan2(y2-y1, x2-x1))
       endpoints <- as.matrix(attr(dat, "resref")[arrowindex, colstouse])
-      angle <- apply(sweep(endpoints, 2, arrowstart, "-"), 1, function(s) atan2(s[2], s[1]))
+      s <- sweep(endpoints, 2, arrowstart, `-`)
+      angle <- atan2(s[, 2], s[, 1])
 
       rad <- mean(dist(x2)) / 2 * arrow.p
 
@@ -235,16 +234,16 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
         relative = sweep(
           sweep(
             arrowlims,
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p * 0.9,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         ),
         absolute = sweep(
           sweep(
             as.matrix(attr(dat, "resref")[arrowindex, colstouse]),
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p * 0.9,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         )
       )
 
@@ -252,16 +251,16 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
         relative = sweep(
           sweep(
             arrowlims,
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         ),
         absolute = sweep(
           sweep(
             as.matrix(attr(dat, "resref")[arrowindex, colstouse]),
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         )
       )
 
@@ -321,16 +320,14 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
       do.call(arrows, arrowarg)
     }
 
-    if (arrow != "none") {
-      if (arrow.labels) {
-        if (achro) {
-          lbl <- c("S", "L", "lum")
-        } else {
-          lbl <- c("S", "M", "L")
-        }
-
-        text(labelpos, lbl, xpd = TRUE, cex = labels.cex, col = arrow.col)
+    if (arrow != "none" && arrow.labels) {
+      if (achro) {
+        lbl <- c("S", "L", "lum")
+      } else {
+        lbl <- c("S", "M", "L")
       }
+
+      text(labelpos, lbl, xpd = TRUE, cex = labels.cex, col = arrow.col)
     }
 
 
@@ -383,8 +380,9 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
 
       # Find angles (atan2(y2-y1, x2-x1))
       endpoints <- as.matrix(attr(dat, "resref")[arrowindex, colstouse])
-      anglethe <- apply(sweep(endpoints, 2, arrowstart, "-"), 1, function(s) atan2(s[2], s[1]))
-      anglephi <- apply(sweep(endpoints, 2, arrowstart, "-"), 1, function(s) acos(s[3] / sqrt(s[1]^2 + s[2]^2 + s[3]^2)))
+      s <- sweep(endpoints, 2, arrowstart, `-`)
+      anglethe <- atan2(s[, 2], s[, 1])
+      anglephi <- acos(s[, 3] / sqrt(s[, 1]^2 + s[, 2]^2 + s[, 3]^2))
 
       rad <- mean(dist(x2)) * arrow.p / 2
 
@@ -393,7 +391,7 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
         rad * sin(anglephi) * cos(anglethe),
         rad * sin(anglephi) * sin(anglethe),
         rad * cos(anglephi)
-      ), 2, arrowstart, "+")
+      ), 2, arrowstart, `+`)
 
 
       rownames(arrowlims) <- rownames(endpoints)
@@ -403,16 +401,16 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
         relative = sweep(
           sweep(
             arrowlims,
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p * 0.9,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         ),
         absolute = sweep(
           sweep(
             as.matrix(attr(dat, "resref")[arrowindex, colstouse]),
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p * 0.9,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         )
       )
 
@@ -420,16 +418,16 @@ jndplot <- function(x, arrow = c("relative", "absolute", "none"), achro = FALSE,
         relative = sweep(
           sweep(
             arrowlims,
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         ),
         absolute = sweep(
           sweep(
             as.matrix(attr(dat, "resref")[arrowindex, colstouse]),
-            2, arrowstart, "-"
+            2, arrowstart, `-`
           ) * arrow.p,
-          2, arrowstart, "+"
+          2, arrowstart, `+`
         )
       )
 

@@ -37,7 +37,7 @@
 overlap3d <- function(colsp1, colsp2, avalue = "auto", plot = FALSE,
                       interactive = TRUE, col = c("blue", "red", "darkgrey"),
                       fill = FALSE, new = TRUE, nsamp = 1000, psize = 0.001,
-                      lwd = 1, ...) {
+                      lwd = 1) {
   if (!requireNamespace("alphashape3d", quietly = TRUE)) {
     stop(
       "Please install the alphashape3d package to be able to use ",
@@ -74,10 +74,10 @@ overlap3d <- function(colsp1, colsp2, avalue = "auto", plot = FALSE,
   vol2 <- alphashape3d::volume_ashape3d(shape2)
 
   # sample random points
-  pmin <- apply(rbind(dat1, dat2), 2, min)
-  pmax <- apply(rbind(dat1, dat2), 2, max)
+  colmin <- apply(rbind(dat1, dat2), 2, min)
+  colmax <- apply(rbind(dat1, dat2), 2, max)
 
-  samples <- apply(rbind(pmin, pmax), 2, function(x) runif(nsamp, x[1], x[2]))
+  samples <- apply(rbind(colmin, colmax), 2, function(x) runif(nsamp, x[1], x[2]))
 
   invol1 <- alphashape3d::inashape3d(shape1, points = samples)
   invol2 <- alphashape3d::inashape3d(shape2, points = samples)
@@ -107,8 +107,9 @@ overlap3d <- function(colsp1, colsp2, avalue = "auto", plot = FALSE,
   if (plot) {
     if (!interactive) {
       warning(
-        "interactive = FALSE has not been implemented yet,\n",
-        "falling back tointeractive plot.", call. = FALSE
+        "interactive = FALSE has not been implemented yet, ",
+        "falling back to interactive plot.",
+        call. = FALSE
       )
     }
     if (length(col) < 3) {
@@ -132,17 +133,17 @@ overlap3d <- function(colsp1, colsp2, avalue = "auto", plot = FALSE,
     tcsvol(colsp1, type = "alpha", avalue = avalue1, col = col[1], fill = FALSE)
     tcsvol(colsp2, type = "alpha", avalue = avalue2, col = col[2], fill = FALSE)
 
-    rgl::spheres3d(samples[which(invol1 & !invol2), ],
+    rgl::spheres3d(samples[invol1 & !invol2, ],
       type = "s",
       lit = FALSE, radius = psize, col = col[1]
     )
-    rgl::spheres3d(samples[which(invol2 & !invol1), ],
+    rgl::spheres3d(samples[invol2 & !invol1, ],
       type = "s",
       lit = FALSE, radius = psize, col = col[2]
     )
 
     if (s_inboth > 0) {
-      rgl::spheres3d(samples[which(invol1 & invol2), ],
+      rgl::spheres3d(samples[invol1 & invol2, ],
         type = "s",
         lit = FALSE, radius = psize, col = col[3]
       )

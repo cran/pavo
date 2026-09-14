@@ -2,11 +2,11 @@
 % Please edit documentation in R/as.rimg.R
 \name{img_conversion}
 \alias{img_conversion}
-\alias{rimg2cimg}
+\alias{as.cimg.rimg}
 \alias{rimg2magick}
 \title{Convert images between class rimg and cimg or magick-image}
 \usage{
-rimg2cimg(image)
+\method{as.cimg}{rimg}(image)
 
 rimg2magick(image)
 }
@@ -29,8 +29,8 @@ conversion from class \code{rimg}, so it's best to use early in the analysis wor
 papilio <- getimg(system.file("testdata/images/butterflies/papilio.png", package = "pavo"))
 \donttest{
 # Convert from class rimg to cimg
-if (requireNamespace("imager", quiety = TRUE)) {
-  papilio_cimg <- rimg2cimg(papilio)
+if (requireNamespace("imager", quietly = TRUE)) {
+  papilio_cimg <- imager::as.cimg(papilio)
   class(papilio_cimg)
 }
 }
